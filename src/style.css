@@ -1,3 +1,14 @@
+@import "tailwindcss";
+
+/* Tu estilo base ahora debe ir así */
+@theme {
+  --color-olimpo-oro: #D4AF37;
+  --color-olimpo-oscuro: #1a1a1a;
+}
+
+body {
+  @apply bg-gray-900 text-white;
+}
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
