@@ -1,44 +1,49 @@
 @import "tailwindcss";
 
-/* Tu estilo base ahora debe ir así */
 @theme {
-  --color-olimpo-oro: #D4AF37;
-  --color-olimpo-oscuro: #1a1a1a;
+  /* Paleta del Olimpo */
+  --color-olimpo-gold: #D4AF37;
+  --color-olimpo-gold-hover: #B5952F;
+  --color-olimpo-blue: #0F172A;
+  --color-olimpo-marble: #F5F5F0; 
+  --color-olimpo-stone: #1a1a1a;
+  --font-display: "Cinzel", serif;
 }
 
-body {
-  @apply bg-gray-900 text-white;
-}
+/* ELIMINAMOS el fondo oscuro global de :root y body 
+   para que no manche tus vistas claras.
+*/
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
+  color-scheme: light; /* Forzamos esquema claro */
+  color: #1a1a1a;
+  background-color: #F2F2EB; /* Color mármol base */
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
+/* PARA QUE OCUPE EL 100%:
+   Quitamos display: flex y place-items: center que centraban todo en un cuadro.
+*/
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
+  padding: 0;
+  min-width: 100vw;
   min-height: 100vh;
+  display: block; /* Importante para que no se centre como un bloque pequeño */
+}
+
+/* Quitamos el max-width: 1280px para que se estire a toda la pantalla 
+*/
+#app {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
 }
 
 h1 {
@@ -46,6 +51,9 @@ h1 {
   line-height: 1.1;
 }
 
+/* Estilos base de botones de Vite: los dejamos pero 
+   ahora se verán afectados por tus clases de Tailwind en los componentes.
+*/
 button {
   border-radius: 8px;
   border: 1px solid transparent;
@@ -53,29 +61,12 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
   cursor: pointer;
   transition: border-color 0.25s;
 }
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
 
-.card {
-  padding: 2em;
-}
-
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
-}
-
+/* Eliminamos el fondo negro de los botones que venía por defecto en Vite 
+*/
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
@@ -85,6 +76,6 @@ button:focus-visible {
     color: #747bff;
   }
   button {
-    background-color: #f9f9f9;
+    background-color: transparent; /* Quitamos el gris/negro por defecto */
   }
 }

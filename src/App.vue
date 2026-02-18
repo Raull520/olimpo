@@ -1,13 +1,28 @@
-<script setup lang="ts">
-import MuscleList from './components/MuscleList.vue'
+<script setup>
+import { onMounted, ref } from 'vue'
+import { supabase } from './lib/supabase' // Importamos la conexión a la DB
+import Auth from './components/Auth.vue' // El componente de Login que creamos
+import MuscleList from './components/MuscleList.vue' // Tu lista actual
+
+const session = ref(null)
+
+onMounted(() => {
+  // 1. Al cargar, preguntamos a Supabase: "¿Hay alguien logueado?"
+  supabase.auth.getSession().then(({ data }) => {
+    session.value = data.session
+  })
+
+  // 2. Nos quedamos escuchando por si alguien entra o sale
+  supabase.auth.onAuthStateChange((_event, _session) => {
+    session.value = _session
+  })
+})
 </script>
 
 <template>
-  <main>
-    <h1 class="bg-red-500 text-white p-10 text-5xl font-black">
-      PRUEBA DEL OLIMPO
-    </h1>
-    <h1>Proyecto</h1>
-    <MuscleList />
-  </main>
+  <div class="container">
+    <Auth v-if="!session" />
+
+    <MuscleList v-else :session="session" />
+  </div>
 </template>
