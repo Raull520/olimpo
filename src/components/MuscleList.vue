@@ -67,13 +67,19 @@ const addMuscle = async () => {
     const { error } = await supabase.from('muscles').insert([
       { nombre: nuevoNombre.value, parent_id: parseInt(parentSelected.value) }
     ])
-    if (error) throw error
+    
+    if (error) {
+      // Esto te dirá el error real en un alert (como el 23505)
+      alert(`Error del Olimpo: ${error.message}`); 
+      return;
+    }
+
     showModal.value = false
     nuevoNombre.value = ''
     parentSelected.value = ''
     await getMuscles()
   } catch (err) {
-    alert('Error al crear el músculo')
+    console.error(err)
   }
 }
 
@@ -90,13 +96,18 @@ const deleteMuscle = async () => {
       .delete()
       .eq('id', muscleToDelete.value.id)
 
-    if (error) throw error
+    if (error) {
+      // Si sale error 42501 aquí, es que falta la política RLS de arriba
+      alert(`Error al eliminar: ${error.message}`)
+      return
+    }
     
     showDeleteModal.value = false
     muscleToDelete.value = null
-    await getMuscles()
+    // Refrescamos la lista para ver el cambio instantáneo
+    await getMuscles() 
   } catch (err) {
-    alert('No se pudo eliminar el músculo.')
+    alert('Error crítico de conexión.')
   }
 }
 
