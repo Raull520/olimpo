@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Nexo from '../components/Nexo.vue'
 import MuscleList from '../components/MuscleList.vue'
+import ExerciseList from '../components/ExerciseList.vue'
 
 const routes = [
   { 
@@ -12,6 +13,12 @@ const routes = [
     path: '/muscles', 
     name: 'muscles', 
     component: MuscleList 
+  },
+  {
+    path: '/ejercicios/:id',
+    name: 'Exercises',
+    component: ExerciseList,
+    props: true // Esto permite recibir el id como prop si lo deseas
   }
 ]
 

@@ -166,7 +166,10 @@ onMounted(() => {
           <div class="relative z-10">
             <span class="text-[10px] text-olimpo-gold font-black uppercase tracking-widest block mb-3">Anatomía</span>
             <h4 class="text-2xl font-display font-bold text-olimpo-blue mb-6 tracking-tight">{{ muscle.nombre }}</h4>
-            <button class="w-full py-2 bg-olimpo-gold text-white text-[10px] font-black uppercase tracking-widest shadow-md">Explorar Ejercicios</button>
+            <button @click="router.push(`/ejercicios/${muscle.id}`)" 
+              class="w-full py-2 bg-olimpo-gold text-white text-[10px] font-black uppercase tracking-widest shadow-md hover:bg-yellow-600 transition-colors">
+              Explorar Ejercicios
+            </button>
           </div>
         </div>
       </div>
