@@ -19,6 +19,11 @@ const routes = [
     name: 'Exercises',
     component: ExerciseList,
     props: true // Esto permite recibir el id como prop si lo deseas
+  },
+  {
+    path: '/feats',
+    name: 'Feats',
+    component: () => import('../components/DailyFeats.vue')
   }
 ]
 

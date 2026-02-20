@@ -225,10 +225,10 @@ onMounted(getData)
           <div>
             <label class="text-[10px] text-olimpo-gold font-black uppercase tracking-widest block mb-1">Categoría</label>
             <select v-model="nuevoTipo" class="w-full p-4 border border-olimpo-gold/20 bg-[#F2F2EB] text-olimpo-blue font-bold outline-none uppercase text-xs">
-              <option value="pull">Jalón (Pull)</option>
-              <option value="push">Empuje (Push)</option>
-              <option value="load">Carga (Load)</option>
-              <option value="power">Fuerza (Power)</option>
+              <option value="pull">Jalón</option>
+              <option value="push">Empuje</option>
+              <option value="load">Carga</option>
+              <option value="power">Fuerza</option>
               <option value="cardio">Cardio</option>
             </select>
           </div>
