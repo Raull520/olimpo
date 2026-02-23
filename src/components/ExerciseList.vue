@@ -56,16 +56,28 @@ const handleFileUpload = (event: any) => {
   }
 }
 
+// LÓGICA RECURSIVA PARA TRAER HIJOS (Glúteos en Piernas, etc.)
 const getData = async () => {
   loading.value = true
   try {
+    // 1. Obtener nombre del músculo actual
     const { data: mData } = await supabase.from('muscles').select('nombre').eq('id', muscleId).single()
     if (mData) muscleName.value = mData.nombre
 
+    // 2. Buscar si este músculo tiene "hijos" (sub-músculos)
+    const { data: children } = await supabase
+      .from('muscles')
+      .select('id')
+      .eq('parent_id', muscleId)
+    
+    // 3. Crear lista de IDs (El padre + todos los hijos encontrados)
+    const idsToFetch = [Number(muscleId), ...(children?.map(c => c.id) || [])]
+
+    // 4. Traer ejercicios de todos esos IDs usando .in()
     const { data, error } = await supabase
       .from('exercises')
       .select('*')
-      .eq('muscle_id', muscleId)
+      .in('muscle_id', idsToFetch)
       .order('nombre', { ascending: true })
 
     if (error) throw error
@@ -82,7 +94,6 @@ const openEditModal = (ex: Exercise) => {
   editingId.value = ex.id
   nuevoNombre.value = ex.nombre
   nuevoTipo.value = ex.tipo
-  // Cargamos la imagen actual para que se vea en la vista previa del modal
   nuevaImagenBase64.value = ex.image_data || '' 
   showAddModal.value = true
 }
@@ -90,7 +101,6 @@ const openEditModal = (ex: Exercise) => {
 const saveExercise = async () => {
   if (!nuevoNombre.value) return
   
-  // Construimos el objeto con los datos actuales
   const payload = { 
     nombre: nuevoNombre.value, 
     muscle_id: parseInt(muscleId as string),
@@ -100,24 +110,20 @@ const saveExercise = async () => {
 
   try {
     if (isEditing.value && editingId.value) {
-      // OPERACIÓN DE ACTUALIZACIÓN (Sustituye los datos existentes)
       const { error } = await supabase
         .from('exercises')
         .update(payload)
         .eq('id', editingId.value)
-
       if (error) throw error
     } else {
-      // OPERACIÓN DE CREACIÓN
       const { error } = await supabase
         .from('exercises')
         .insert([payload])
-      
       if (error) throw error
     }
     
-    await closeModal() // Cerramos y limpiamos
-    await getData()    // Refrescamos la lista del Olimpo
+    await closeModal() 
+    await getData()    
   } catch (err: any) {
     console.error("Error al guardar:", err)
     alert('Error: ' + err.message)
@@ -157,7 +163,7 @@ onMounted(getData)
     <div class="fixed inset-0 opacity-5 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/marble-reservoir.png')] z-0"></div>
 
     <nav class="relative z-10 flex justify-between items-center mb-12 border-b-2 border-olimpo-gold/20 pb-8">
-      <div class="flex items-center space-x-4 cursor-pointer" @click="router.push('/musculos')">
+      <div class="flex items-center space-x-4 cursor-pointer" @click="router.push('/muscles')">
         <div class="h-12 w-1.5 bg-olimpo-gold shadow-[0_0_15px_rgba(212,175,55,0.4)]"></div>
         <div>
           <h2 class="text-3xl font-display text-olimpo-blue uppercase font-black tracking-widest">{{ muscleName }}</h2>
