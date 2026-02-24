@@ -4,161 +4,204 @@ import { useRouter } from 'vue-router'
 import { supabase } from '../lib/supabase'
 
 const router = useRouter()
-const props = defineProps<{ session: any }>() // Recibimos la sesión para el user_id
+const props = defineProps<{ session: any }>()
 
-const viewMonth = ref(0)
-const viewYear = ref(2026)
+// ESTADO: Por defecto el mes y año ACTUAL
+const currentDate = new Date()
+const viewMonth = ref(currentDate.getMonth())
+const viewYear = ref(currentDate.getFullYear())
 const loading = ref(false)
 
 const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-const years = Array.from({ length: 10 }, (_, i) => 2026 + i)
 
-// Aquí guardaremos los logs: { "2026-02-20": { muscles: ["Espalda"] } }
+// LOGS
 const featsData = ref<Record<string, any>>({})
 
-// FUNCIÓN PARA TRAER DATOS DE SUPABASE
+// OBTENER DATOS
 const getFeats = async () => {
   if (!props.session?.user?.id) return
   
   loading.value = true
   try {
-    // Calculamos el rango del mes para no traer toda la base de datos
     const firstDay = `${viewYear.value}-${(viewMonth.value + 1).toString().padStart(2, '0')}-01`
     const lastDay = `${viewYear.value}-${(viewMonth.value + 1).toString().padStart(2, '0')}-31`
 
     const { data, error } = await supabase
-      .from('daily_logs') // Asegúrate de que este sea el nombre de tu tabla
-      .select('fecha, muscles') // 'muscles' sería un array de nombres o IDs
-      .eq('user_id', props.session.user.id) // FILTRO POR USUARIO
+      .from('workout_logs')
+      .select('fecha, musculo_nombre')
+      .eq('user_id', props.session.user.id)
       .gte('fecha', firstDay)
       .lte('fecha', lastDay)
 
     if (error) throw error
 
-    // Transformamos el array de Supabase en un objeto de acceso rápido por fecha
-    const formatted: Record<string, any> = {}
+    const grouped: Record<string, { muscles: Set<string> }> = {}
     data?.forEach(log => {
-      formatted[log.fecha] = { muscles: log.muscles }
+      if (!grouped[log.fecha]) grouped[log.fecha] = { muscles: new Set() }
+      if (log.musculo_nombre) grouped[log.fecha].muscles.add(log.musculo_nombre)
+    })
+
+    const finalData: Record<string, any> = {}
+    Object.keys(grouped).forEach(k => {
+      finalData[k] = { muscles: Array.from(grouped[k].muscles) }
     })
     
-    featsData.value = formatted
-  } catch (err: any) {
-    console.error("Error cargando hazañas:", err.message)
+    featsData.value = finalData
+  } catch (error: any) {
+    console.error("Error al obtener rutinas:", error.message)
   } finally {
     loading.value = false
   }
 }
 
-// Recargar datos cuando cambie el mes o el año
-watch([viewMonth, viewYear], getFeats)
+onMounted(() => {
+  getFeats()
+})
 
-onMounted(getFeats)
+watch([viewMonth, viewYear], () => {
+  getFeats()
+})
 
-// --- Lógica de días (sin cambios) ---
+// LÓGICA CALENDARIO
 const daysInMonth = computed(() => new Date(viewYear.value, viewMonth.value + 1, 0).getDate())
-const firstDayOfMonth = computed(() => new Date(viewYear.value, viewMonth.value, 1).getDay())
+const firstDayOffset = computed(() => {
+  let day = new Date(viewYear.value, viewMonth.value, 1).getDay()
+  return day === 0 ? 6 : day - 1
+})
 
 const formatDate = (day: number) => {
-  const m = (viewMonth.value + 1).toString().padStart(2, '0')
-  const d = day.toString().padStart(2, '0')
-  return `${viewYear.value}-${m}-${d}`
+  return `${viewYear.value}-${(viewMonth.value + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`
 }
 
+// LÍMITES DE NAVEGACIÓN
 const prevMonth = () => {
-  if (viewMonth.value === 0) { if (viewYear.value > 2026) { viewYear.value--; viewMonth.value = 11; } }
-  else { viewMonth.value--; }
+  if (viewYear.value === 2026 && viewMonth.value === 0) return // Límite inferior: Ene 2026
+  if (viewMonth.value === 0) {
+    viewMonth.value = 11
+    viewYear.value--
+  } else {
+    viewMonth.value--
+  }
 }
 
 const nextMonth = () => {
-  if (viewMonth.value === 11) { viewYear.value++; viewMonth.value = 0; }
-  else { viewMonth.value++; }
+  if (viewMonth.value === 11) {
+    viewMonth.value = 0
+    viewYear.value++
+  } else {
+    viewMonth.value++
+  }
+}
+
+const deleteWorkoutDay = async (date: string) => {
+  if (!confirm(`¿Destruir el registro del ${date}?`)) return
+  try {
+    const { error } = await supabase.from('workout_logs').delete().eq('fecha', date).eq('user_id', props.session.user.id)
+    if (error) throw error
+    await getFeats()
+  } catch (err: any) {
+    alert(err.message)
+  }
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#F2F2EB] p-4 md:p-8 relative selection:bg-olimpo-gold selection:text-white">
+  <div class="min-h-screen bg-[#F2F2EB] p-4 md:p-8">
     
-    <header class="max-w-7xl mx-auto flex justify-between items-center mb-10 border-b-2 border-olimpo-gold/20 pb-8">
-      
-      <div class="flex items-center space-x-4 cursor-pointer" @click="router.push('/')">
-        <div class="h-12 w-1.5 bg-olimpo-gold shadow-[0_0_15px_rgba(212,175,55,0.4)]"></div>
-        <div class="text-left">
-          <h2 class="text-3xl font-display font-black text-olimpo-blue uppercase tracking-widest leading-none">Hazañas Diarias</h2>
-          <p class="text-[10px] text-olimpo-gold font-black uppercase tracking-[0.3em] mt-2">Crónicas del Olimpo</p>
-        </div>
-      </div>
-
-      <div class="flex items-center space-x-2">
-        <button @click="prevMonth" class="text-olimpo-gold p-2 hover:scale-110 transition-transform">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M15 19l-7-7 7-7" /></svg>
+    <header class="flex justify-between items-center mb-10 border-b-2 border-olimpo-gold/20 pb-6">
+      <div class="flex items-center space-x-4">
+        <button @click="router.push('/')" class="text-olimpo-gold hover:scale-110 transition-transform">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 border-2 border-olimpo-gold rounded-full p-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
         </button>
-        
-        <div class="flex space-x-2">
-          <select v-model="viewMonth" class="custom-select w-32 bg-white border-2 border-olimpo-gold/30 text-olimpo-blue font-black uppercase text-[11px] p-2 outline-none focus:border-olimpo-gold transition-all cursor-pointer">
-            <option v-for="(m, i) in months" :key="m" :value="i">{{ m }}</option>
-          </select>
-          
-          <select v-model="viewYear" class="custom-select w-32 bg-white border-2 border-olimpo-gold/30 text-olimpo-blue font-black uppercase text-[11px] p-2 outline-none focus:border-olimpo-gold transition-all cursor-pointer">
-            <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-          </select>
+        <div>
+          <h2 class="text-3xl font-display font-black text-olimpo-blue uppercase tracking-tighter">Proezas</h2>
+          <div class="h-1 w-20 bg-olimpo-gold shadow-[0_0_10px_rgba(212,175,55,0.5)]"></div>
         </div>
-
-        <button @click="nextMonth" class="text-olimpo-gold p-2 hover:scale-110 transition-transform">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7" /></svg>
-        </button>
       </div>
     </header>
 
-    <div class="max-w-7xl mx-auto grid grid-cols-7 gap-px bg-olimpo-gold/20 border-2 border-olimpo-gold/30 shadow-2xl rounded-sm overflow-hidden">
+    <div class="flex justify-between items-center mb-8 bg-white border border-olimpo-gold/20 p-4 shadow-md">
+      <button 
+        @click="prevMonth" 
+        :disabled="viewYear === 2026 && viewMonth === 0"
+        class="text-olimpo-blue hover:text-olimpo-gold transition-colors disabled:opacity-20"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
       
-      <div v-for="d in ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']" :key="d" 
-        class="bg-white border-b border-olimpo-gold/20 text-olimpo-blue text-[11px] font-black uppercase py-4 text-center tracking-[0.2em]">
-        {{ d }}
+      <div class="text-center">
+        <h3 class="text-xl font-display font-black text-olimpo-blue uppercase tracking-widest">{{ months[viewMonth] }}</h3>
+        <p class="text-[10px] font-black text-olimpo-gold">{{ viewYear }}</p>
       </div>
 
-      <div v-for="e in firstDayOfMonth" :key="'e'+e" class="bg-[#EBEBE4]/30 h-36"></div>
+      <button @click="nextMonth" class="text-olimpo-blue hover:text-olimpo-gold transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
 
-      <div v-for="day in daysInMonth" :key="day" 
-        :class="[
-          'h-36 p-3 flex flex-col transition-all duration-300 relative group border border-olimpo-gold/5',
-          featsData[formatDate(day)] ? 'bg-olimpo-gold/10' : 'bg-white hover:bg-[#FDFDFB]'
-        ]">
-        
-        <span :class="['font-black text-lg leading-none', featsData[formatDate(day)] ? 'text-olimpo-gold' : 'text-olimpo-blue/20']">
+    <div v-if="loading" class="text-center py-20">
+      <div class="inline-block animate-spin h-8 w-8 border-4 border-olimpo-gold border-t-transparent rounded-full"></div>
+    </div>
+
+    <div v-else class="grid grid-cols-7 gap-1 md:gap-2">
+      <div v-for="day in ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']" :key="day" class="text-center text-[10px] md:text-xs font-black text-olimpo-gold uppercase tracking-widest pb-2">
+        {{ day }}
+      </div>
+
+      <div v-for="empty in firstDayOffset" :key="`empty-${empty}`" class="bg-white/40 border border-olimpo-gold/5 min-h-[90px] md:min-h-[120px]"></div>
+
+      <div 
+        v-for="day in daysInMonth" 
+        :key="day" 
+        class="relative bg-white border border-olimpo-gold/20 min-h-[90px] md:min-h-[120px] flex flex-col overflow-hidden group hover:shadow-xl transition-all"
+      >
+        <span class="text-[10px] md:text-xs font-black text-olimpo-blue/40 absolute top-1 left-1 bg-[#F2F2EB] px-1.5 rounded-br-md">
           {{ day }}
         </span>
 
-        <div class="flex-1 flex flex-col items-center justify-center text-center">
+        <button 
+          v-if="featsData[formatDate(day)]" 
+          @click="deleteWorkoutDay(formatDate(day))"
+          class="absolute top-1 right-1 text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 md:h-4 md:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+
+        <div class="flex-1 mt-5 mb-1 px-1 overflow-hidden flex flex-col justify-center items-center w-full">
+          
           <template v-if="featsData[formatDate(day)]">
-            <div class="flex flex-wrap justify-center gap-1">
-              <span v-for="m in featsData[formatDate(day)].muscles" :key="m" 
-                class="text-[9px] font-black uppercase bg-olimpo-blue text-white px-2 py-0.5">
-                {{ m }}
+            <div class="flex flex-wrap justify-center gap-1 w-full overflow-hidden">
+              <span 
+                v-for="muscle in featsData[formatDate(day)].muscles" 
+                :key="muscle"
+                class="bg-olimpo-blue text-white text-[7px] md:text-[9px] font-black uppercase px-1 py-0.5 w-full text-center truncate shadow-sm border-l-2 border-olimpo-gold"
+                :title="muscle"
+              >
+                {{ muscle }}
               </span>
             </div>
           </template>
-          <template v-else>
-            <span class="text-[9px] font-bold text-olimpo-blue/30 uppercase tracking-tighter leading-tight">Agregar rutina<br>de este día</span>
-          </template>
-        </div>
 
-        <div class="flex justify-center space-x-2 mt-auto pt-2 border-t border-olimpo-gold/10 opacity-0 group-hover:opacity-100 transition-opacity">
-          <template v-if="featsData[formatDate(day)]">
-            <button class="p-1.5 text-olimpo-blue hover:text-olimpo-gold transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-            </button>
-            <button class="p-1.5 text-olimpo-blue hover:text-olimpo-gold transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-            </button>
-            <button class="p-1.5 text-olimpo-blue hover:text-red-600 transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-            </button>
-          </template>
           <template v-else>
-            <button class="p-1.5 text-olimpo-gold hover:scale-125 transition-transform">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4" /></svg>
+            <button 
+              @click="router.push({ name: 'LogWorkout', params: { date: formatDate(day) } })"
+              class="w-full h-full flex flex-col items-center justify-center text-olimpo-gold/30 hover:text-olimpo-gold transition-colors focus:outline-none"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 md:h-6 md:w-6 mb-1 transition-transform group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              <span class="text-[5px] md:text-[7px] font-black uppercase tracking-widest leading-tight text-center opacity-0 group-hover:opacity-100 transition-opacity">
+                Añadir<br>Rutina
+              </span>
             </button>
           </template>
+
         </div>
       </div>
     </div>
@@ -168,12 +211,4 @@ const nextMonth = () => {
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap');
 .font-display { font-family: 'Cinzel', serif; }
-
-.custom-select {
-  appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D4AF37' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 9l6 6 6-6'%3e%3c/path%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 0.7rem center;
-  background-size: 0.9em;
-}
 </style>

@@ -13,6 +13,7 @@ interface Exercise {
   muscle_id: number
   tipo: string 
   image_data?: string
+  formato: string
 }
 
 const props = defineProps<{ session: any }>()
@@ -28,7 +29,8 @@ const editingId = ref<number | null>(null)
 
 const nuevoNombre = ref('')
 const nuevaImagenBase64 = ref('') 
-const nuevoTipo = ref('push') 
+const nuevoTipo = ref('push')
+const nuevoFormato = ref('A') // <--- Añadir esta línea debajo de nuevoTipo 
 const exerciseToDelete = ref<Exercise | null>(null)
 
 // TRADUCCIONES EXACTAS
@@ -105,6 +107,7 @@ const saveExercise = async () => {
     nombre: nuevoNombre.value, 
     muscle_id: parseInt(muscleId as string),
     tipo: nuevoTipo.value,
+    formato: nuevoFormato.value,
     image_data: nuevaImagenBase64.value 
   }
 
@@ -236,6 +239,17 @@ onMounted(getData)
               <option value="load">Carga</option>
               <option value="power">Fuerza</option>
               <option value="cardio">Cardio</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="text-[10px] text-olimpo-gold font-black uppercase tracking-widest block mb-1">Formato</label>
+            <select v-model="nuevoFormato" class="w-full p-3 border border-olimpo-gold/20 bg-[#F2F2EB] text-olimpo-blue font-bold outline-none focus:border-olimpo-gold appearance-none uppercase text-[10px]">
+              <option value="A">Formato A</option>
+              <option value="B">Formato B</option>
+              <option value="C">Formato C</option>
+              <option value="D">Formato D</option>
+              <option value="E">Formato E</option>
             </select>
           </div>
 

@@ -24,7 +24,13 @@ const routes = [
     path: '/feats',
     name: 'Feats',
     component: () => import('../components/DailyFeats.vue')
-  }
+  },
+  {
+    path: '/log-workout/:date',
+    name: 'LogWorkout',
+    component: () => import('../components/LogWorkout.vue'),
+    props: true
+  },
 ]
 
 const router = createRouter({
