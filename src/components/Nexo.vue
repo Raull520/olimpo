@@ -33,6 +33,10 @@ const irAPerfil = () => {
 const irAPanteon = () => {
   router.push('/pantheon')
 }
+
+const irAAlmacen = () => {
+  router.push('/store')
+}
 </script>
 
 <template>
@@ -127,6 +131,20 @@ const irAPanteon = () => {
             <h4 class="text-2xl font-display font-bold text-olimpo-blue mb-8 leading-tight">Panteón De<br/>Dioses</h4>
             <button class="w-full py-3 bg-olimpo-gold text-white text-[10px] font-black uppercase tracking-widest shadow-md transition-all hover:bg-olimpo-gold-hover">
               Consultar Ranking
+            </button>
+          </div>
+        </div>
+
+        <div @click="irAAlmacen" 
+          class="group relative p-8 bg-white border-l-8 border-olimpo-gold shadow-xl transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 cursor-pointer overflow-hidden">
+          <div class="absolute right-4 top-2 text-olimpo-gold/10 transition-colors group-hover:text-olimpo-gold/20">
+            <span class="text-6xl font-display font-bold">IV</span>
+          </div>
+          <div class="relative z-10">
+            <span class="text-[10px] text-olimpo-gold font-black uppercase tracking-widest block mb-3">Recursos</span>
+            <h4 class="text-2xl font-display font-bold text-olimpo-blue mb-8 leading-tight">Almacén<br/>Olimpico</h4>
+            <button class="w-full py-3 bg-olimpo-gold text-white text-[10px] font-black uppercase tracking-widest shadow-md transition-all hover:bg-olimpo-gold-hover">
+              Revisar el Almacén
             </button>
           </div>
         </div>
