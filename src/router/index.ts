@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Nexo from '../components/Nexo.vue'
 import MuscleList from '../components/MuscleList.vue'
 import ExerciseList from '../components/ExerciseList.vue'
+import Profile from '../components/Profile.vue'
 
 const routes = [
   { 
@@ -31,6 +32,11 @@ const routes = [
     component: () => import('../components/LogWorkout.vue'),
     props: true
   },
+{
+    path: '/profile',
+    name: 'Profile',
+    component: Profile
+  }  
 ]
 
 const router = createRouter({

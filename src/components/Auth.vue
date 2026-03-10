@@ -8,6 +8,7 @@ const errorMessage = ref('')
 
 const email = ref('')
 const password = ref('')
+const username = ref('')
 
 const handleSubmit = async () => {
   loading.value = true
@@ -16,16 +17,22 @@ const handleSubmit = async () => {
   try {
     if (mode.value === 'login') {
       const { error } = await supabase.auth.signInWithPassword({
-        email: email.value,
+        // Forzamos minúsculas para que coincida siempre
+        email: email.value.toLowerCase().trim(),
         password: password.value,
       })
       if (error) throw error
     } 
     
     else if (mode.value === 'register') {
-      // REGISTRO DE HÉROE (Lógica conservada)
+      // VALIDACIÓN: Username obligatorio
+      if (!username.value) throw new Error("Debes elegir un Nombre de Héroe.")
+      
+      const emailLower = email.value.toLowerCase().trim()
+      const userLower = username.value.toLowerCase().trim()
+
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email.value,
+        email: emailLower,
         password: password.value,
         options: { data: { rango: 'heroe' } }
       })
@@ -33,29 +40,24 @@ const handleSubmit = async () => {
       if (signUpError) throw signUpError
 
       if (data.user) {
-        // Creación de perfil manual para evitar el error de base de datos
         const { error: profileError } = await supabase.from('profiles').insert([
           { 
             id: data.user.id, 
             rol: 'heroe',
-            username: email.value.split('@')[0]
+            username: username.value.toLowerCase().trim(), 
+            email: email.value.toLowerCase().trim()
           }
         ])
-        if (profileError) console.error("Error perfil:", profileError.message)
         
-        alert('¡Héroe registrado! Bienvenido.')
+        if (profileError) {
+          if (profileError.code === '23505') throw new Error("Ese Nombre de Héroe ya existe.")
+          throw profileError
+        }
+        
+        alert('¡Registro exitoso! Ya puedes entrar.')
         mode.value = 'login'
       }
     }
-
-    else if (mode.value === 'recover') {
-      // RECUPERACIÓN (Restaurada)
-      const { error } = await supabase.auth.resetPasswordForEmail(email.value)
-      if (error) throw error
-      alert('Se ha enviado un enlace de recuperación a tu email.')
-      mode.value = 'login'
-    }
-
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -79,6 +81,9 @@ const handleSubmit = async () => {
       </div>
 
       <form @submit.prevent="handleSubmit" class="space-y-4">
+        <input v-if="mode === 'register'" type="text" placeholder="Nombre de Héroe" v-model="username" required
+          class="w-full px-4 py-3 rounded-lg bg-olimpo-marble/20 border border-olimpo-gold/30 text-olimpo-blue placeholder-olimpo-blue/50 focus:outline-none focus:border-olimpo-gold transition-all text-base font-medium" 
+/>
         <input type="email" placeholder="Email" v-model="email" required
           class="w-full px-4 py-3 rounded-lg bg-olimpo-marble/20 border border-olimpo-gold/30 text-olimpo-blue placeholder-olimpo-blue/50 focus:outline-none focus:border-olimpo-gold transition-all text-base font-medium" />
 

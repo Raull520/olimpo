@@ -138,7 +138,7 @@ const irAAlmacen = () => {
         <div @click="irAAlmacen" 
           class="group relative p-8 bg-white border-l-8 border-olimpo-gold shadow-xl transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 cursor-pointer overflow-hidden">
           <div class="absolute right-4 top-2 text-olimpo-gold/10 transition-colors group-hover:text-olimpo-gold/20">
-            <span class="text-6xl font-display font-bold">IV</span>
+            <span class="text-6xl font-display font-bold">V</span>
           </div>
           <div class="relative z-10">
             <span class="text-[10px] text-olimpo-gold font-black uppercase tracking-widest block mb-3">Recursos</span>
