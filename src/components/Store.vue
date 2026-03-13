@@ -6,7 +6,8 @@ import { supabase } from '../lib/supabase'
 const router = useRouter()
 const props = defineProps<{ session: any }>()
 
-// DEFINIMOS UNA INTERFAZ PARA LOS AVATARES
+// ⚠️ Cambia esto si tu bucket tiene otro nombre en Supabase Storage
+const BUCKET_NAME = 'predefined_avatars'
 interface PredefinedAvatar {
   id: number;
   category: string;
@@ -68,7 +69,7 @@ const uploadImage = async (event: any) => { // Añadimos event aquí
 
     // 2. Subir la imagen al bucket
     const { error: uploadError } = await supabase.storage
-      .from('predefined-avatars')
+      .from(BUCKET_NAME)
       .upload(filePath, fileToUpload.value)
 
     if (uploadError) {
@@ -78,7 +79,7 @@ const uploadImage = async (event: any) => { // Añadimos event aquí
 
     // 3. OBTENER LA URL PÚBLICA (Esto es lo que faltaba)
     const { data: publicUrlData } = supabase.storage
-      .from('predefined-avatars')
+      .from(BUCKET_NAME)
       .getPublicUrl(filePath)
 
     if (!publicUrlData?.publicUrl) {
@@ -120,24 +121,22 @@ const uploadImage = async (event: any) => { // Añadimos event aquí
 const deleteAvatar = async (avatarId: number, imageUrl: string) => {
   if (!props.session?.user?.id) return
   if (!confirm('¿Estás seguro de que quieres borrar este avatar?')) return
-  loadingAvatars.value = true // Ocultar galería durante el borrado
+  loadingAvatars.value = true
   errorMessage.value = ''
   try {
-    // 1. Obtener la ruta del archivo a partir de la URL
-    // La URL tiene este formato: https://[project_id].supabase.co/storage/v1/object/public/predefined-avatars/[file_path]
+    // Extraer filePath de la URL de forma genérica (funciona con cualquier nombre de bucket)
     const fileUrl = new URL(imageUrl)
-    const filePath = fileUrl.pathname.split('/object/public/predefined-avatars/').pop()
-    
-    if(!filePath) throw new Error("Ruta de archivo no válida.")
+    const match = fileUrl.pathname.match(/\/object\/public\/[^/]+\/(.+)/)
+    const filePath = match?.[1]
 
-    // 2. Borrar el objeto del bucket
+    if (!filePath) throw new Error("Ruta de archivo no válida.")
+
     const { error: deleteStorageError } = await supabase.storage
-      .from('predefined-avatars')
+      .from(BUCKET_NAME)
       .remove([filePath])
 
     if (deleteStorageError) throw deleteStorageError
 
-    // 3. Borrar el registro de la base de datos
     const { error: deleteDatabaseError } = await supabase
       .from('predefined_avatars')
       .delete()
@@ -146,12 +145,13 @@ const deleteAvatar = async (avatarId: number, imageUrl: string) => {
     if (deleteDatabaseError) throw deleteDatabaseError
 
     alert('¡Avatar borrado con éxito!')
-    await loadAvatars() // Recargamos para actualizar la vista
 
   } catch (err: any) {
     console.error('Error borrando avatar:', err.message)
     errorMessage.value = `Error: ${err.message}`
-    await loadAvatars() // Volver a mostrar si hubo error
+  } finally {
+    // Siempre recarga y resetea loadingAvatars, pase lo que pase
+    await loadAvatars()
   }
 }
 
