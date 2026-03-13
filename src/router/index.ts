@@ -3,6 +3,7 @@ import Nexo from '../components/Nexo.vue'
 import MuscleList from '../components/MuscleList.vue'
 import ExerciseList from '../components/ExerciseList.vue'
 import Profile from '../components/Profile.vue'
+import Store from '../components/Store.vue'
 
 const routes = [
   { 
@@ -36,6 +37,11 @@ const routes = [
     path: '/profile',
     name: 'Profile',
     component: Profile
+  },
+{
+    path: '/store',
+    name: 'Store',
+    component: Store
   }  
 ]
 
